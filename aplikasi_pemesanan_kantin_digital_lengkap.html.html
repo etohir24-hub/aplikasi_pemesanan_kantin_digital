@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikasi Pemesanan Kantin Digital</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+:root{--green:#245b43;--gold:#e9ad43;--cream:#fffaf0;--ink:#26332c;--muted:#68756d;--line:#e5e8df}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f4f6f1;color:var(--ink)}
+header{background:linear-gradient(120deg,#194c37,#347454);color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#e5f2e8;font-size:14px}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 5%;background:white;border-bottom:1px solid var(--line)}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--green);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#e8eee8;color:var(--green)}button.gold{background:var(--gold);color:#3d2b0b}button.danger{background:#a63e36}
+nav button{padding:10px 13px}.wrap{max-width:1120px;margin:24px auto;padding:0 16px}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #203b2410}
+h2{margin:0 0 14px;color:var(--green);font-size:21px}h3{margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.product{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff}
+.photo{height:145px;background:#f6e7c8;display:flex;align-items:center;justify-content:center;font-size:67px}
+.product .body{padding:14px}.price{font-weight:bold;color:#a35d0b;font-size:18px}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfd8ce;border-radius:8px;margin:6px 0 12px;font:inherit}
+label{font-size:13px;font-weight:bold;color:#45564a}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.qty{display:flex;align-items:center;gap:9px;margin-top:10px}.qty button{padding:7px 12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{background:#f0f5ef;color:var(--green)}
+.total{font-size:21px;font-weight:bold;color:var(--green)}.hidden{display:none!important}
+.notice{padding:12px;border-radius:9px;background:#fff5dc;color:#76500d;font-size:13px;line-height:1.5}
+#qrcode{background:white;padding:12px;display:inline-block;border:1px solid var(--line);min-height:140px;min-width:140px}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+@media(max-width:600px){header h1{font-size:21px}.panel{padding:15px}nav{position:static}table{font-size:12px}th,td{padding:7px}}
+</style></head>
+<body>
+<header><div><h1>🍽️ Kantin Digital Sekolah</h1><p>Aplikasi Pemesanan Digital • Menu makanan dan minuman</p></div><div><strong>Pembayaran: Manual</strong><br><span style="font-size:12px">Pemesanan • QR Menu • Laporan</span></div></header>
+<nav>
+<button onclick="showTab('menu')">Menu & Pesan</button><button class="secondary" onclick="showTab('scan')">Scan QR</button>
+<button class="secondary" onclick="showTab('qr')">Buat QR Menu</button><button class="secondary" onclick="showTab('orders')">Pesanan</button>
+<button class="secondary" onclick="showTab('report')">Laporan Penjualan</button>
+</nav>
+<main class="wrap">
+<section id="menu" class="tab">
+<div class="panel"><h2>Daftar Menu</h2><p class="small">Pilih satu atau beberapa menu dalam satu transaksi. Harga dapat disesuaikan oleh pengelola melalui perubahan kode aplikasi.</p>
+<div class="grid" id="products"></div></div>
+<div class="panel"><h2>Formulir Pemesanan</h2>
+<div class="row"><div><label>Nama Pembeli</label><input id="buyer" placeholder="Masukkan nama pembeli"></div><div><label>Kelas / Unit</label><input id="className" placeholder="Contoh: XI-1 / Guru"></div><div><label>Jenis Pemesanan</label><select id="orderType"><option>Pre-Order (H-1)</option><option>Pesan langsung</option></select></div></div>
+<label>Catatan pesanan (opsional)</label><textarea id="notes" rows="2" placeholder="Contoh: diambil saat istirahat pertama"></textarea>
+<div id="cart"></div><p>Total pembayaran: <span class="total" id="cartTotal">Rp0</span></p>
+<button onclick="submitOrder()">Kirim Pesanan</button><p class="small">Pembayaran dilakukan secara manual kepada petugas kantin. Pesanan dicatat setelah tombol Kirim Pesanan ditekan.</p>
+</div></section>
+<section id="scan" class="tab hidden"><div class="panel"><h2>Scan QR Menu</h2><p class="small">Arahkan kamera HP ke QR menu. Izinkan akses kamera jika diminta.</p><div id="reader" style="max-width:480px"></div><p id="scanResult" class="notice hidden"></p><button onclick="startScanner()">Mulai / Ulangi Scan</button></div></section>
+<section id="qr" class="tab hidden"><div class="panel"><h2>Buat QR Code Menu</h2><p class="small">Masukkan alamat aplikasi setelah diunggah ke hosting agar QR dapat dibuka pelanggan dari HP masing-masing.</p><label>Alamat halaman aplikasi (URL)</label><input id="menuUrl" placeholder="https://alamat-aplikasi-anda.com"><button onclick="makeQR()">Buat QR Code</button><div style="margin-top:16px"><div id="qrcode"></div></div></div></section>
+<section id="orders" class="tab hidden"><div class="panel"><h2>Daftar Pesanan</h2><div id="orderList"></div><button class="secondary" onclick="exportOrders()">Unduh CSV Pesanan</button></div></section>
+<section id="report" class="tab hidden"><div class="panel"><h2>Laporan Penjualan</h2><div class="grid">
+<div class="panel"><span class="small">Jumlah item terjual</span><div class="total" id="sold">0</div></div>
+<div class="panel"><span class="small">Total pemasukan pesanan</span><div class="total" id="revenue">Rp0</div></div>
+<div class="panel"><span class="small">Pesanan tercatat</span><div class="total" id="orderCount">0</div></div></div>
+<div id="reportTable"></div><p class="small">Laporan ini merupakan rekap pesanan yang tersimpan pada browser/perangkat ini. Untuk laporan laba bersih, masukkan juga seluruh biaya bahan, kemasan, tenaga kerja, dan operasional.</p><button class="danger" onclick="clearData()">Hapus seluruh data pesanan</button></div></section>
+</main><footer>Media pembelajaran PKWU • Data pesanan tersimpan pada browser/perangkat ini.</footer>
+<script>
+const MENU=[
+{id:'ayam',name:'Ayam Geprek',price:18000,emoji:'🍗',desc:'Ayam geprek dengan sambal.'},
+{id:'mie',name:'Mie Ayam Special',price:15000,emoji:'🍜',desc:'Mie ayam dengan topping special.'},
+{id:'tea',name:'Ice Tea',price:10000,emoji:'🧋',desc:'Minuman teh dingin.'},
+{id:'paket',name:'Paket Hemat',price:25000,emoji:'🍱',desc:'Paket makanan hemat.'},
+{id:'ubi',name:'Ubi Cilembu Cheese',price:10000,emoji:'🍠🧀',desc:'Ubi Cilembu panggang dengan isian dan topping keju cheddar.'}
+];
+let cartQty={};let scanner=null;
+const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const getOrders=()=>JSON.parse(localStorage.getItem('kantinOrders')||'[]');
+const saveOrders=a=>localStorage.setItem('kantinOrders',JSON.stringify(a));
+function renderMenu(){document.getElementById('products').innerHTML=MENU.map(p=>`<article class="product"><div class="photo">${p.emoji}</div><div class="body"><h3>${p.name}</h3><p class="small">${p.desc}</p><div class="price">${rupiah(p.price)}</div><div class="qty"><button onclick="changeQty('${p.id}',-1)">−</button><b id="q-${p.id}">0</b><button onclick="changeQty('${p.id}',1)">+</button></div></div></article>`).join('');renderCart()}
+function changeQty(id,n){cartQty[id]=Math.max(0,(cartQty[id]||0)+n);document.getElementById('q-'+id).textContent=cartQty[id];renderCart()}
+function selectedItems(){return MENU.filter(p=>(cartQty[p.id]||0)>0).map(p=>({...p,qty:cartQty[p.id],subtotal:p.price*cartQty[p.id]}))}
+function renderCart(){const items=selectedItems();const total=items.reduce((s,x)=>s+x.subtotal,0);document.getElementById('cart').innerHTML=items.length?'<h3>Ringkasan Keranjang</h3><table><tr><th>Menu</th><th>Jumlah</th><th>Subtotal</th></tr>'+items.map(x=>`<tr><td>${x.name}</td><td>${x.qty}</td><td>${rupiah(x.subtotal)}</td></tr>`).join('')+'</table>':'<p class="small">Belum ada menu yang dipilih.</p>';document.getElementById('cartTotal').textContent=rupiah(total)}
+function showTab(id){document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach((b,i)=>b.className=i===['menu','scan','qr','orders','report'].indexOf(id)?'':'secondary');if(id==='orders')renderOrders();if(id==='report')renderReport();if(id==='scan')startScanner()}
+function submitOrder(){const buyer=document.getElementById('buyer').value.trim(),items=selectedItems();if(!buyer){alert('Nama pembeli harus diisi.');return}if(!items.length){alert('Pilih minimal satu menu.');return}
+const total=items.reduce((s,x)=>s+x.subtotal,0);const o={id:'KN'+Date.now(),date:new Date().toLocaleString('id-ID'),buyer,kelas:document.getElementById('className').value,type:document.getElementById('orderType').value,notes:document.getElementById('notes').value,items,total,status:'Belum dibayar'};
+const a=getOrders();a.push(o);saveOrders(a);alert('Pesanan berhasil dicatat. Silakan lakukan pembayaran manual. Nomor pesanan: '+o.id);
+cartQty={};['buyer','className','notes'].forEach(id=>document.getElementById(id).value='');renderMenu();showTab('orders')}
+function renderOrders(){const a=getOrders();document.getElementById('orderList').innerHTML=a.length?'<table><tr><th>Nomor / Waktu</th><th>Pembeli</th><th>Pesanan</th><th>Total</th><th>Status</th><th>Struk</th></tr>'+a.slice().reverse().map(o=>`<tr><td>${o.id}<br><span class="small">${o.date}</span></td><td>${esc(o.buyer)}<br><span class="small">${esc(o.kelas||'')}</span></td><td>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</td><td>${rupiah(o.total)}</td><td><select onchange="setStatus('${o.id}',this.value)"><option ${o.status==='Belum dibayar'?'selected':''}>Belum dibayar</option><option ${o.status==='Lunas'?'selected':''}>Lunas</option></select></td><td><button class="secondary" onclick="receipt('${o.id}')">Cetak</button></td></tr>`).join('')+'</table>':'<p class="small">Belum ada pesanan.</p>'}
+function setStatus(id,s){saveOrders(getOrders().map(o=>o.id===id?{...o,status:s}:o));renderOrders();renderReport()}
+function receipt(id){const o=getOrders().find(x=>x.id===id);if(!o)return;const w=window.open('','_blank');w.document.write(`<h2>KANTIN DIGITAL SEKOLAH</h2><p>Struk Pemesanan</p><hr>Nomor: ${o.id}<br>Nama: ${esc(o.buyer)}<br>Waktu: ${o.date}<hr>${o.items.map(i=>`${esc(i.name)} × ${i.qty} — ${rupiah(i.subtotal)}<br>`).join('')}<hr><b>Total: ${rupiah(o.total)}</b><br>Status: ${o.status}<p>Terima kasih telah memesan.</p><button onclick="window.print()">Cetak</button>`);w.document.close()}
+function renderReport(){const a=getOrders(),items=a.flatMap(o=>o.items||[]),qty=items.reduce((s,i)=>s+i.qty,0),rev=a.reduce((s,o)=>s+o.total,0);document.getElementById('sold').textContent=qty;document.getElementById('revenue').textContent=rupiah(rev);document.getElementById('orderCount').textContent=a.length;document.getElementById('reportTable').innerHTML='<table><tr><th>Menu</th><th>Jumlah terjual</th><th>Omzet</th></tr>'+MENU.map(p=>{const q=items.filter(i=>i.id===p.id).reduce((s,i)=>s+i.qty,0);return `<tr><td>${p.name}</td><td>${q}</td><td>${rupiah(q*p.price)}</td></tr>`}).join('')+'</table>'}
+function exportOrders(){const a=getOrders();if(!a.length){alert('Belum ada data.');return}const rows=[['Nomor','Tanggal','Nama','Kelas','Menu','Jumlah','Total','Status','Catatan']];a.forEach(o=>o.items.forEach(i=>rows.push([o.id,o.date,o.buyer,o.kelas,i.name,i.qty,i.subtotal,o.status,o.notes])));const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),x=document.createElement('a');x.href=url;x.download='laporan_pesanan_kantin.csv';x.click();URL.revokeObjectURL(url)}
+function clearData(){if(confirm('Yakin menghapus seluruh pesanan pada perangkat ini?')){localStorage.removeItem('kantinOrders');renderReport();renderOrders()}}
+function makeQR(){const url=document.getElementById('menuUrl').value.trim();if(!url){alert('Masukkan URL aplikasi terlebih dahulu.');return}document.getElementById('qrcode').innerHTML='';if(!window.QRCode){alert('Pustaka QR belum termuat. Periksa koneksi internet.');return}new QRCode(document.getElementById('qrcode'),{text:url,width:180,height:180,correctLevel:QRCode.CorrectLevel.H})}
+function startScanner(){if(!window.Html5Qrcode||scanner)return;scanner=new Html5Qrcode('reader');scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:220,height:220}},decoded=>{const el=document.getElementById('scanResult');el.classList.remove('hidden');el.textContent='QR terbaca: '+decoded;if(/^https?:\/\//i.test(decoded))scanner.stop().then(()=>{scanner=null;location.href=decoded})},()=>{}).catch(()=>{const el=document.getElementById('scanResult');el.classList.remove('hidden');el.textContent='Kamera tidak dapat dibuka. Izinkan akses kamera atau gunakan URL QR.'})}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+renderMenu();
+</script></body></html>
